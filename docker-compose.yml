@@ -1,0 +1,86 @@
+services:
+  # Base de datos MongoDB
+  mongodb:
+    build:
+      context: ../ecl-api/ecl-database
+      dockerfile: Dockerfile
+    container_name: emergenciaschile-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-emergencias_user}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-emergencias_pass}
+      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-emergenciaschile}
+    volumes:
+      - mongodb_data:/data/db
+      - ../ecl-api/ecl-database/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - emergenciaschile-network
+    restart: always
+    develop:
+      watch:
+        - action: sync
+          path: ../ecl-api/ecl-database
+          target: /app
+          ignore:
+            - node_modules/
+
+  # API Backend
+  api:
+    build:
+      context: ../ecl-api
+      dockerfile: Dockerfile
+    container_name: emergenciaschile-api
+    ports:
+      - "${API_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - MONGO_URI=mongodb://${MONGO_APP_USERNAME:-emergencias_user}:${MONGO_APP_PASSWORD:-emergencias_pass}@mongodb:27017/emergenciaschile
+      - JWT_SECRET=${JWT_SECRET:-supersecretkey}
+      - CLAVE_CORREO=""
+    networks:
+      - emergenciaschile-network
+    depends_on:
+      - mongodb
+    restart: always
+    develop:
+      watch:
+        - action: sync
+          path: ../ecl-api
+          target: /app
+          ignore:
+            - node_modules/
+            - .git/
+
+  # Aplicación Admin
+  admin:
+    build:
+      context: ../ecl-app-admin/ecl-app-admin-ui
+      dockerfile: Dockerfile
+    container_name: emergenciaschile-admin
+    ports:
+      - "${ADMIN_PORT:-4200}:4200"
+    environment:
+      - VITE_API_BASE_URL=${API_BASE_URL:-http://localhost:3000}
+    networks:
+      - emergenciaschile-network
+    depends_on:
+      - api
+    restart: always
+    develop:
+      watch:
+        - action: sync
+          path: ../ecl-app-admin/ecl-app-admin-ui
+          target: /app
+          ignore:
+            - node_modules/
+            - .git/
+            - dist/
+
+networks:
+  emergenciaschile-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
