@@ -32,13 +32,14 @@ services:
       dockerfile: Dockerfile
     container_name: emergenciaschile-api
     ports:
-      - "${API_PORT:-3000}:3000"
+      - "3001:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
       - MONGO_URI=mongodb://${MONGO_APP_USERNAME:-emergencias_user}:${MONGO_APP_PASSWORD:-emergencias_pass}@mongodb:27017/emergenciaschile
       - JWT_SECRET=${JWT_SECRET:-supersecretkey}
       - CLAVE_CORREO=""
+      - ALLOWED_ORIGINS=http://localhost:4200,http://localhost:4201,http://localhost:4202
     networks:
       - emergenciaschile-network
     depends_on:
@@ -77,6 +78,38 @@ services:
             - node_modules/
             - .git/
             - dist/
+
+  # Aplicación Voluntario
+  voluntario-app:
+    build:
+      context: ../ecl-app-voluntario/ecl-app-voluntario-ui
+      dockerfile: Dockerfile
+    container_name: emergenciaschile-voluntario
+    ports:
+      - "4201:4201"
+    environment:
+      - VITE_API_BASE_URL=http://api:3000
+    networks:
+      - emergenciaschile-network
+    depends_on:
+      - api
+    restart: always
+
+  # Aplicación Creador
+  creador-app:
+    build:
+      context: ../ecl-app-creador/ecl-app-creador-ui
+      dockerfile: Dockerfile
+    container_name: emergenciaschile-creador
+    ports:
+      - "4202:4202"
+    environment:
+      - VITE_API_BASE_URL=http://api:3000
+    networks:
+      - emergenciaschile-network
+    depends_on:
+      - api
+    restart: always
 
 networks:
   emergenciaschile-network:
