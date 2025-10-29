@@ -69,6 +69,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ${ADMIN_VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/}
     container_name: emergenciaschile-admin
     ports:
       - "${ADMIN_PORT:-4200}:4200"
@@ -117,6 +118,30 @@ services:
       - emergenciaschile-network
     depends_on:
       - api
+    restart: always
+    develop:
+      watch:
+        - action: sync
+          path: ../ecl-app-creador/ecl-app-creador-ui
+          target: /app
+          ignore:
+            - node_modules/
+            - .git/
+            - dist/
+
+  reverse-proxy:
+    image: nginx:stable-alpine
+    container_name: emergenciaschile-proxy
+    volumes:
+      - ./nginx/:/etc/nginx/conf.d:ro
+    ports:
+      - "${PROXY_PORT:-80}:80"
+    depends_on:
+      - admin
+      - voluntario-app
+      - creador-app
+    networks:
+      - emergenciaschile-network
     restart: always
 
 networks:
