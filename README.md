@@ -1,157 +1,96 @@
-# EmergenciasChile - Sistema de Gestión de Emergencias
+# EmergenciasChile - Orquestación y Reverse Proxy
 
-Este proyecto es un sistema completo para la gestión de emergencias en Chile, que incluye una API backend, una aplicación de administración y una base de datos MongoDB.
+Este repositorio contiene el stack de orquestación (Docker Compose) para levantar los servicios de EmergenciasChile y un reverse proxy Nginx que expone todos los frontends por el puerto 80 usando rutas.
 
-## 🏗️ Arquitectura
+## Arquitectura
 
-- **Backend API** (`ecl-api/`): Servidor Node.js/Express que proporciona endpoints REST
-- **Aplicación Admin** (`ecl-app-admin/`): Interfaz Vue.js para administración del sistema
-- **Base de Datos** (`ecl-api/ecl-database/`): MongoDB para almacenamiento de datos
-- **Orquestación** (`ecl-architecture/`): Docker Compose principal y configuración global
-- **Red Docker**: Todos los servicios se comunican a través de la red `emergenciaschile-network`
+- Backend API (`ecl-api/`): Node.js/Express con MongoDB
+- Aplicaciones Frontend:
+  - Admin (`ecl-app-admin/`)
+  - Voluntario (`ecl-app-voluntario/`)
+  - Creador (`ecl-app-creador/`)
+- Base de Datos (`ecl-api/ecl-database/`): MongoDB + script de init
+- Orquestación (`ecl-architecture/`): Compose + Nginx reverse proxy
+- Red Docker: `emergenciaschile-network` para comunicación interna
 
-## 🚀 Inicio Rápido
+## Inicio rápido
 
-### Prerrequisitos
+Requisitos: Docker y Docker Compose (plugin v2 o binario v1).
 
-- Docker y Docker Compose
-- Git
+Opciones de arranque:
 
-### Instalación y Ejecución
+- Usando script
+  - `cd ecl-architecture`
+  - `./setup.sh` (Linux/macOS) o `bash setup.sh` (Windows con WSL/Git Bash)
 
-1. **Clonar el repositorio** (si no está hecho):
+- Directo con Compose
+  - `cd ecl-architecture`
+  - `docker compose up -d --build` (o `docker-compose up -d --build`)
 
-   ```bash
-   git clone <url-del-repositorio>
-   cd emergenciaschile
-   ```
+Accesos por defecto (vía reverse proxy en el puerto 80):
 
-2. **Crear la red Docker** (si no existe):
+- `http://localhost/` → Frontend Voluntario
+- `http://localhost/admin/` → Frontend Admin
+- `http://localhost/creador/` → Frontend Creador
+- API backend: `http://localhost:3000`
+- MongoDB: `localhost:27017`
 
-   ```bash
-   docker network create emergenciaschile-network
-   ```
+Nota: los frontends también publican sus puertos (4200/4201/4202) para uso directo en desarrollo si lo necesitas.
 
-3. **Iniciar todos los servicios**:
+## Variables de entorno
 
-    ```bash
-    cd ecl-architecture
-    docker-compose up --build
-    ```
+Edita `ecl-architecture/.env` (o copia desde `.env.example`). Principales variables:
 
-   Los servicios estarán disponibles en:
-   - **Aplicación Admin**: <http://localhost:4200>
-   - **API Backend**: <http://localhost:3000>
-   - **MongoDB**: localhost:27017
+- Puertos
+  - `PROXY_PORT=80` (puerto publicado por Nginx; cambia a 8080 si el 80 está ocupado)
+  - `API_PORT=3000`, `MONGO_PORT=27017`, `ADMIN_PORT=4200`, `VOLUNTARIO_PORT=4201`, `CREADOR_PORT=4202`
+- API/seguridad
+  - `API_NODE_ENV`, `API_MONGO_URI`, `JWT_SECRET`, `ALLOWED_ORIGINS`, `EMAIL_FROM`, `EMAIL_SERVICE`, `CLAVE_CORREO`, `BASE_URL`, `UPLOADS_DIR`
+- Mongo inicialización
+  - `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_INITDB_DATABASE`, `MONGO_APP_USERNAME`, `MONGO_APP_PASSWORD`
+- Frontends
+  - `ADMIN_VITE_API_BASE_URL`, `VOLUNTARIO_VITE_API_BASE_URL`, `CREADOR_VITE_API_BASE_URL`
+  - `ADMIN_VITE_BASE_PATH=/admin/` (prefijo base del Admin para funcionar tras `/admin/`)
+  - `CREADOR_VITE_BASE_PATH=/creador/` (prefijo base del Creador para funcionar tras `/creador/`)
 
-### Servicios Individuales
+## Reverse proxy (Nginx)
 
-Si necesitas ejecutar servicios específicos:
+El servicio `reverse-proxy` publica el puerto `PROXY_PORT` y enruta por rutas:
 
-```bash
-# Solo la aplicación admin
-docker-compose up admin --build
+- `/` → `voluntario-app:4201`
+- `/admin/` → `admin:4200`
+- `/creador/` → `creador-app:4202`
 
-# Solo la API
-docker-compose up api --build
+La configuración se monta desde `nginx/conf.d/frontend.conf` y los servicios comparten la red `emergenciaschile-network`.
 
-# Solo la base de datos
-docker-compose up mongodb --build
-```
-
-## ⚙️ Configuración
-
-### Variables de Entorno
-
-El archivo `.env` en `ecl-architecture/` contiene la configuración principal:
-
-```env
-# Puertos de exposición
-API_PORT=3000
-ADMIN_PORT=4200
-
-# Configuración de la aplicación admin
-VITE_API_BASE_URL=http://api:3000
-```
-
-**Nota**: La aplicación admin lee la URL de la API desde la variable de entorno `VITE_API_BASE_URL`. En desarrollo con Docker, usa `http://api:3000` para comunicación interna entre contenedores. Para desarrollo local fuera de Docker, usa `http://localhost:3000`.
-
-### Configuración de Servicios
-
-Cada servicio tiene su propia configuración:
-
-- **API** (`ecl-api/.env`): Configuración de MongoDB, JWT, correo
-- **Admin** (`ecl-app-admin/ecl-app-admin-ui/.env`): URL de la API
-
-## 🔧 Desarrollo
-
-### Estructura del Proyecto
-
-``` md
-emergenciaschile/
-├── ecl-architecture/     # Orquestación y configuración principal
-│   ├── docker-compose.yml
-│   └── .env
-├── ecl-api/              # API Backend (Node.js)
-│   └── ecl-database/     # Configuración MongoDB
-├── ecl-app-admin/        # Aplicación Admin (Vue.js)
-└── README.md
-```
-
-### Comandos Útiles
+## Comandos útiles
 
 ```bash
-# Ver logs de todos los servicios
-docker-compose logs
+# Logs de todos los servicios
+docker compose logs -f
 
-# Ver logs de un servicio específico
-docker-compose logs api
+# Logs de un servicio
+docker compose logs api
 
-# Detener todos los servicios
-docker-compose down
+# Detener y limpiar
+docker compose down
 
-# Reconstruir un servicio específico
-docker-compose build --no-cache admin
+# Reconstruir un servicio
+docker compose build --no-cache admin
 
-# Ejecutar comandos dentro de un contenedor
-docker-compose exec api sh
+# Shell dentro de un contenedor
+docker compose exec api sh
 ```
 
-## 🌐 Acceso a la Aplicación
+## Solución de problemas
 
-Una vez que todos los servicios estén ejecutándose:
+- Puerto 80 ocupado: cambia `PROXY_PORT` en `.env` (por ejemplo 8080) y vuelve a levantar.
+- No se resuelven los frontends por rutas: verifica que `ADMIN_VITE_BASE_PATH=/admin/` y que reconstruiste la imagen del admin.
+- Para `/creador/`: verifica que `CREADOR_VITE_BASE_PATH=/creador/` y recompila el servicio `creador-app`.
+- CORS/ALLOWED_ORIGINS: asegúrate de incluir las URLs de acceso que uses (`http://localhost`, `http://localhost:8080`, etc.).
 
-1. Abre tu navegador y ve a: <http://localhost:4200>
-2. La aplicación admin se conectará automáticamente a la API
-3. La API se conectará a la base de datos MongoDB
+## Estado
 
-## 🔒 Credenciales por Defecto
-
-- **MongoDB**:
-  - Usuario: `emergencias_user`
-  - Contraseña: `emergencias_pass`
-  - Base de datos: `emergenciaschile`
-
-## 🛠️ Solución de Problemas
-
-### Problemas Comunes
-
-1. **Puerto ocupado**: Cambia los puertos en el archivo `.env`
-2. **Red Docker no existe**: Crea la red manualmente con `docker network create emergenciaschile-network`
-3. **Errores de conexión**: Asegúrate de que todos los servicios estén en la misma red Docker
-
-### Verificación de Servicios
-
-```bash
-# Verificar que los contenedores estén corriendo
-docker-compose ps
-
-# Verificar logs si hay errores
-docker-compose logs [nombre-del-servicio]
-```
-
-## 📊 Estado de los Servicios
-
-- ✅ **Configuración completa**: Variables de entorno y Docker Compose configurados
-- ✅ **Comunicación interna**: Servicios conectados a través de la red Docker
-- ✅ **URLs dinámicas**: La aplicación admin usa variables de entorno para conectarse a la API
+- ✅ Reverse proxy por rutas (/, /admin/, /creador/)
+- ✅ Variables centralizadas en `ecl-architecture/.env`
+- ✅ Servicios en red compartida y listos para desarrollo

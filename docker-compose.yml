@@ -111,6 +111,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ${CREADOR_VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_BASE_PATH: ${CREADOR_VITE_BASE_PATH:-/creador/}
     container_name: emergenciaschile-creador
     ports:
       - "${CREADOR_PORT:-4202}:4202"
