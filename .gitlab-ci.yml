@@ -42,12 +42,16 @@ deploy_prod:
       services:
         api:
           image: ${API_IMAGE:-$API_IMAGE_DEFAULT}
+          build: null
         admin:
           image: ${ADMIN_IMAGE:-$ADMIN_IMAGE_DEFAULT}
+          build: null
         voluntario-app:
           image: ${VOLUNTARIO_IMAGE:-$VOLUNTARIO_IMAGE_DEFAULT}
+          build: null
         creador-app:
           image: ${CREADOR_IMAGE:-$CREADOR_IMAGE_DEFAULT}
+          build: null
       EOF
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no docker-compose.yml "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/docker-compose.yml"
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no docker-compose.override.ci.yml "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/docker-compose.override.ci.yml"
