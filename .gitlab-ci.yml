@@ -37,18 +37,31 @@ deploy_prod:
       if [ -n "$ARCH_ENV_FILE_B64" ]; then
         printf "%s" "$ARCH_ENV_FILE_B64" | tr -d '\r\n ' | base64 -d > .env.ci
       fi
+    - |
+      cat <<EOF > docker-compose.override.ci.yml
+      services:
+        api:
+          image: ${API_IMAGE:-$API_IMAGE_DEFAULT}
+        admin:
+          image: ${ADMIN_IMAGE:-$ADMIN_IMAGE_DEFAULT}
+        voluntario-app:
+          image: ${VOLUNTARIO_IMAGE:-$VOLUNTARIO_IMAGE_DEFAULT}
+        creador-app:
+          image: ${CREADOR_IMAGE:-$CREADOR_IMAGE_DEFAULT}
+      EOF
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no docker-compose.yml "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/docker-compose.yml"
+    - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no docker-compose.override.ci.yml "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/docker-compose.override.ci.yml"
     - |
       if [ -f .env.ci ]; then
         scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no .env.ci "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/.env"
       fi
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "echo \"$CI_REGISTRY_PASSWORD\" | docker login -u \"$CI_REGISTRY_USER\" --password-stdin \"$CI_REGISTRY\""
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose down"
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose pull || true"
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose up -d"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose -f docker-compose.yml -f docker-compose.override.ci.yml down"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose -f docker-compose.yml -f docker-compose.override.ci.yml pull || true"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose -f docker-compose.yml -f docker-compose.override.ci.yml up -d"
 
   after_script:
-    - rm -f id_ci .env.ci
+    - rm -f id_ci .env.ci docker-compose.override.ci.yml
 
   environment:
       name: production
