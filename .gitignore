@@ -1,0 +1,85 @@
+# Logs
+logs
+*.log
+lerna-debug.log*
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids
+*.pid
+*.pid.lock
+*.seed
+
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Build outputs
+build/
+dist/
+dist-ssr/
+.next/
+.nuxt/
+.out/
+.storybook-out/
+public/
+*.tsbuildinfo
+
+# Cache
+.cache/
+.parcel-cache/
+.npm/
+.eslintcache
+.yarn-integrity
+
+# Coverage reports
+coverage/
+*.lcov
+.nyc_output
+playwright-report/
+test-results/
+
+# Package archives
+*.tgz
+
+# Temporary files
+temp/
+tmp/
+.tmp/
+
+# Cypress assets
+cypress/screenshots/
+cypress/videos/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.production
+
+# Editor directories and files
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# REPL history
+.node_repl_history
