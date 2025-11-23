@@ -1,0 +1,60 @@
+stages:
+  - deploy
+
+deploy_prod:
+  stage: deploy
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  variables:
+    GIT_STRATEGY: fetch
+  before_script:
+    - 'which ssh-agent || ( apk update && apk add --no-cache openssh-client )'
+    - eval "$(ssh-agent -s)"
+    - |
+      if [ -n "$SSH_PRIVATE_KEY_B64" ]; then
+        printf "%s" "$SSH_PRIVATE_KEY_B64" | tr -d '\r\n ' | base64 -d > id_ci
+      elif [ -f "$SSH_PRIVATE_KEY" ]; then
+        tr -d '\r' < "$SSH_PRIVATE_KEY" > id_ci
+      else
+        echo "$SSH_PRIVATE_KEY" | tr -d '\r' > id_ci
+      fi
+      chmod 600 id_ci
+      ssh-add id_ci || true
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - |
+      if [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SERVER" ]; then
+        echo "DEPLOY_USER o DEPLOY_SERVER no definidos"
+        exit 1
+      fi
+    - ssh-keyscan -H "$DEPLOY_SERVER" >> ~/.ssh/known_hosts || true
+    - chmod 644 ~/.ssh/known_hosts || true
+
+  script:
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "mkdir -p ~/ecl-architecture"
+    - |
+      if [ -n "$ARCH_ENV_FILE_B64" ]; then
+        printf "%s" "$ARCH_ENV_FILE_B64" | tr -d '\r\n ' | base64 -d > .env.ci
+      fi
+    - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no docker-compose.yml "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/docker-compose.yml"
+    - |
+      if [ -f .env.ci ]; then
+        scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no .env.ci "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/.env"
+      fi
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "echo \"$CI_REGISTRY_PASSWORD\" | docker login -u \"$CI_REGISTRY_USER\" --password-stdin \"$CI_REGISTRY\""
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose down"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose pull || true"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose up -d"
+
+  after_script:
+    - rm -f id_ci .env.ci
+
+  environment:
+      name: production
+      url: http://$DEPLOY_SERVER
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $TARGET_ENV == "production"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
