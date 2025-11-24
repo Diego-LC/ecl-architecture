@@ -1,9 +1,7 @@
 services:
   # Base de datos MongoDB
   mongodb:
-    build:
-      context: ../ecl-api/ecl-database
-      dockerfile: Dockerfile
+    image: mongo:7.0
     container_name: emergenciaschile-mongodb
     ports:
       - "${MONGO_PORT:-27017}:27017"
@@ -15,14 +13,14 @@ services:
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
     volumes:
       - mongodb_data:/data/db
-      - ../ecl-api/ecl-database/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+      - ./mongodb/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
     networks:
       - emergenciaschile-network
     restart: always
     develop:
       watch:
         - action: sync
-          path: ../ecl-api/ecl-database
+          path: ./mongodb
           target: /app
           ignore:
             - node_modules/
