@@ -55,6 +55,8 @@ deploy_prod:
       EOF
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no docker-compose.yml "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/docker-compose.yml"
     - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no docker-compose.override.ci.yml "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/docker-compose.override.ci.yml"
+    - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -r nginx "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/nginx"
+    - scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -r mongodb "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/mongodb"
     - |
       if [ -f .env.ci ]; then
         scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no .env.ci "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/.env"
