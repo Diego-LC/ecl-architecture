@@ -46,6 +46,7 @@ Edita `ecl-architecture/.env` (o copia desde `.env.example`). Principales variab
   - `API_PORT=3000`, `MONGO_PORT=27017`, `ADMIN_PORT=4200`, `VOLUNTARIO_PORT=4201`, `CREADOR_PORT=4202`
 - API/seguridad
   - `API_NODE_ENV`, `API_MONGO_URI`, `JWT_SECRET`, `ALLOWED_ORIGINS`, `EMAIL_FROM`, `EMAIL_SERVICE`, `CLAVE_CORREO`, `BASE_URL`, `UPLOADS_DIR`
+  - Logs API (defaults producción): `API_LOG_LEVEL=info`, `API_LOG_PRETTY=false`, `API_LOG_DESTINATION=` (ruta opcional de archivo), `API_LOG_HTTP=true`
 - Mongo inicialización
   - `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_INITDB_DATABASE`, `MONGO_APP_USERNAME`, `MONGO_APP_PASSWORD`
 - Frontends
