@@ -38,6 +38,11 @@ deploy_prod:
         printf "%s" "$ARCH_ENV_FILE_B64" | tr -d '\r\n ' | base64 -d > .env.ci
       fi
     - |
+      if [ -f .env.ci ]; then
+        echo "Valor de BASE_URL inyectado en .env.ci:"
+        grep '^BASE_URL=' .env.ci || echo "BASE_URL no definido"
+      fi
+    - |
       cat <<EOF > docker-compose.override.ci.yml
       services:
         api:
