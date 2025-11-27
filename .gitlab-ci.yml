@@ -38,6 +38,11 @@ deploy_prod:
         printf "%s" "$ARCH_ENV_FILE_B64" | tr -d '\r\n ' | base64 -d > .env.ci
       fi
     - |
+      if [ -f .env.ci ]; then
+        echo "Valor de BASE_URL inyectado en .env.ci:"
+        grep '^BASE_URL=' .env.ci || echo "BASE_URL no definido"
+      fi
+    - |
       cat <<EOF > docker-compose.override.ci.yml
       services:
         api:
@@ -62,9 +67,9 @@ deploy_prod:
         scp -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no .env.ci "$DEPLOY_USER@$DEPLOY_SERVER:~/ecl-architecture/.env"
       fi
     - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "echo \"$DEPLOY_REGISTRY_PASSWORD\" | docker login -u \"$DEPLOY_REGISTRY_USER\" --password-stdin \"$CI_REGISTRY\""
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose -f docker-compose.yml -f docker-compose.override.ci.yml down"
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose -f docker-compose.yml -f docker-compose.override.ci.yml pull || true"
-    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "cd ~/ecl-architecture && docker compose -f docker-compose.yml -f docker-compose.override.ci.yml up -d"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export API_LOG_LEVEL=\"${API_LOG_LEVEL:-info}\" API_LOG_PRETTY=\"${API_LOG_PRETTY:-false}\" API_LOG_DESTINATION=\"${API_LOG_DESTINATION:-}\" API_LOG_HTTP=\"${API_LOG_HTTP:-true}\"; cd ~/ecl-architecture && docker compose -f docker-compose.yml -f docker-compose.override.ci.yml down"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export API_LOG_LEVEL=\"${API_LOG_LEVEL:-info}\" API_LOG_PRETTY=\"${API_LOG_PRETTY:-false}\" API_LOG_DESTINATION=\"${API_LOG_DESTINATION:-}\" API_LOG_HTTP=\"${API_LOG_HTTP:-true}\"; cd ~/ecl-architecture && docker compose -f docker-compose.yml -f docker-compose.override.ci.yml pull || true"
+    - ssh -i id_ci -o IdentitiesOnly=yes -o StrictHostKeyChecking=no "$DEPLOY_USER@$DEPLOY_SERVER" "export API_LOG_LEVEL=\"${API_LOG_LEVEL:-info}\" API_LOG_PRETTY=\"${API_LOG_PRETTY:-false}\" API_LOG_DESTINATION=\"${API_LOG_DESTINATION:-}\" API_LOG_HTTP=\"${API_LOG_HTTP:-true}\"; cd ~/ecl-architecture && docker compose -f docker-compose.yml -f docker-compose.override.ci.yml up -d"
 
   after_script:
     - rm -f id_ci .env.ci docker-compose.override.ci.yml

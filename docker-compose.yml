@@ -46,6 +46,10 @@ services:
       EMAIL_SERVICE: ${EMAIL_SERVICE}
       BASE_URL: ${BASE_URL}
       UPLOADS_DIR: ${UPLOADS_DIR}
+      LOG_LEVEL: ${API_LOG_LEVEL:-info}
+      LOG_PRETTY: ${API_LOG_PRETTY:-false}
+      LOG_DESTINATION: ${API_LOG_DESTINATION:-}
+      LOG_HTTP: ${API_LOG_HTTP:-true}
     networks:
       - emergenciaschile-network
     depends_on:
@@ -66,7 +70,7 @@ services:
       context: ../ecl-app-admin/ecl-app-admin-ui
       dockerfile: Dockerfile
       args:
-        VITE_API_BASE_URL: ${ADMIN_VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/}
     container_name: emergenciaschile-admin
     ports:
@@ -92,7 +96,7 @@ services:
       context: ../ecl-app-voluntario/ecl-app-voluntario-ui
       dockerfile: Dockerfile
       args:
-        VITE_API_BASE_URL: ${VOLUNTARIO_VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${VOLUNTARIO_VITE_BASE_PATH:-/}
     container_name: emergenciaschile-voluntario
     ports:
@@ -109,7 +113,7 @@ services:
       context: ../ecl-app-creador/ecl-app-creador-ui
       dockerfile: Dockerfile
       args:
-        VITE_API_BASE_URL: ${CREADOR_VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${CREADOR_VITE_BASE_PATH:-/creador/}
     container_name: emergenciaschile-creador
     ports:
