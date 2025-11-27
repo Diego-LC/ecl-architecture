@@ -97,7 +97,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
-        VITE_BASE_PATH: ${VOLUNTARIO_VITE_BASE_PATH:-/voluntario/}
+        VITE_BASE_PATH: ${VOLUNTARIO_VITE_BASE_PATH:-/}
     container_name: emergenciaschile-voluntario
     ports:
       - "${VOLUNTARIO_PORT:-4201}:4201"

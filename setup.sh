@@ -17,3 +17,7 @@ fi
 
 $COMPOSE_CMD pull
 $COMPOSE_CMD up -d --build
+
+# Reiniciar el proxy para asegurar que resuelva correctamente las IPs de los contenedores recreados
+echo "Reiniciando proxy para actualizar DNS..."
+$COMPOSE_CMD restart reverse-proxy
