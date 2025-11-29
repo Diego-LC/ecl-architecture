@@ -72,9 +72,15 @@ services:
       target: ${APP_MODE:-production-stage}
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
-        VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/}
+        VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/admin/}
+        VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+        VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
     environment:
       APP_MODE: ${APP_MODE:-production-stage}
+      VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+      VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+      VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/}
     command: >
       sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
              then npm install && npm run dev -- --host --port 4200;
@@ -109,8 +115,14 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${VOLUNTARIO_VITE_BASE_PATH:-/}
+        VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+        VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
     environment:
       APP_MODE: ${APP_MODE:-production-stage}
+      VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+      VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+      VITE_BASE_PATH: ${VOLUNTARIO_VITE_BASE_PATH:-/}
     command: >
       sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
              then npm install && npm run dev -- --host --port 4201;
@@ -136,8 +148,14 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${CREADOR_VITE_BASE_PATH:-/creador/}
+        VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+        VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
     environment:
       APP_MODE: ${APP_MODE:-production-stage}
+      VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+      VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+      VITE_BASE_PATH: ${CREADOR_VITE_BASE_PATH:-/creador/}
     command: >
       sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
              then npm install && npm run dev -- --host --port 4202;
