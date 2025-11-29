@@ -69,14 +69,24 @@ services:
     build:
       context: ../ecl-app-admin/ecl-app-admin-ui
       dockerfile: Dockerfile
+      target: ${APP_MODE:-production-stage}
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/}
+    environment:
+      APP_MODE: ${APP_MODE:-production-stage}
+    command: >
+      sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
+             then npm install && npm run dev -- --host --port 4200;
+             else nginx -g 'daemon off;';
+             fi"
     container_name: emergenciaschile-admin
     ports:
       - "${ADMIN_PORT:-4200}:4200"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - admin
     depends_on:
       - api
     restart: always
@@ -95,14 +105,24 @@ services:
     build:
       context: ../ecl-app-voluntario/ecl-app-voluntario-ui
       dockerfile: Dockerfile
+      target: ${APP_MODE:-production-stage}
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${VOLUNTARIO_VITE_BASE_PATH:-/}
+    environment:
+      APP_MODE: ${APP_MODE:-production-stage}
+    command: >
+      sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
+             then npm install && npm run dev -- --host --port 4201;
+             else nginx -g 'daemon off;';
+             fi"
     container_name: emergenciaschile-voluntario
     ports:
       - "${VOLUNTARIO_PORT:-4201}:4201"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - voluntario-app
     depends_on:
       - api
     restart: always
@@ -112,14 +132,24 @@ services:
     build:
       context: ../ecl-app-creador/ecl-app-creador-ui
       dockerfile: Dockerfile
+      target: ${APP_MODE:-production-stage}
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${CREADOR_VITE_BASE_PATH:-/creador/}
+    environment:
+      APP_MODE: ${APP_MODE:-production-stage}
+    command: >
+      sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
+             then npm install && npm run dev -- --host --port 4202;
+             else nginx -g 'daemon off;';
+             fi"
     container_name: emergenciaschile-creador
     ports:
       - "${CREADOR_PORT:-4202}:4202"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - creador-app
     depends_on:
       - api
     restart: always
