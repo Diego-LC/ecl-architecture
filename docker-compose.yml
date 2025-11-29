@@ -1,9 +1,7 @@
 services:
   # Base de datos MongoDB
   mongodb:
-    build:
-      context: ../ecl-api/ecl-database
-      dockerfile: Dockerfile
+    image: mongo:7.0
     container_name: emergenciaschile-mongodb
     ports:
       - "${MONGO_PORT:-27017}:27017"
@@ -15,14 +13,14 @@ services:
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
     volumes:
       - mongodb_data:/data/db
-      - ../ecl-api/ecl-database/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+      - ./mongodb/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
     networks:
       - emergenciaschile-network
     restart: always
     develop:
       watch:
         - action: sync
-          path: ../ecl-api/ecl-database
+          path: ./mongodb
           target: /app
           ignore:
             - node_modules/
@@ -48,6 +46,10 @@ services:
       EMAIL_SERVICE: ${EMAIL_SERVICE}
       BASE_URL: ${BASE_URL}
       UPLOADS_DIR: ${UPLOADS_DIR}
+      LOG_LEVEL: ${API_LOG_LEVEL:-info}
+      LOG_PRETTY: ${API_LOG_PRETTY:-false}
+      LOG_DESTINATION: ${API_LOG_DESTINATION:-}
+      LOG_HTTP: ${API_LOG_HTTP:-true}
     networks:
       - emergenciaschile-network
     depends_on:
@@ -67,14 +69,24 @@ services:
     build:
       context: ../ecl-app-admin/ecl-app-admin-ui
       dockerfile: Dockerfile
+      target: ${APP_MODE:-production-stage}
       args:
-        VITE_API_BASE_URL: ${ADMIN_VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/}
+    environment:
+      APP_MODE: ${APP_MODE:-production-stage}
+    command: >
+      sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
+             then npm install && npm run dev -- --host --port 4200;
+             else nginx -g 'daemon off;';
+             fi"
     container_name: emergenciaschile-admin
     ports:
       - "${ADMIN_PORT:-4200}:4200"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - admin
     depends_on:
       - api
     restart: always
@@ -93,13 +105,24 @@ services:
     build:
       context: ../ecl-app-voluntario/ecl-app-voluntario-ui
       dockerfile: Dockerfile
+      target: ${APP_MODE:-production-stage}
       args:
-        VITE_API_BASE_URL: ${VOLUNTARIO_VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_BASE_PATH: ${VOLUNTARIO_VITE_BASE_PATH:-/}
+    environment:
+      APP_MODE: ${APP_MODE:-production-stage}
+    command: >
+      sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
+             then npm install && npm run dev -- --host --port 4201;
+             else nginx -g 'daemon off;';
+             fi"
     container_name: emergenciaschile-voluntario
     ports:
       - "${VOLUNTARIO_PORT:-4201}:4201"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - voluntario-app
     depends_on:
       - api
     restart: always
@@ -109,14 +132,24 @@ services:
     build:
       context: ../ecl-app-creador/ecl-app-creador-ui
       dockerfile: Dockerfile
+      target: ${APP_MODE:-production-stage}
       args:
-        VITE_API_BASE_URL: ${CREADOR_VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${CREADOR_VITE_BASE_PATH:-/creador/}
+    environment:
+      APP_MODE: ${APP_MODE:-production-stage}
+    command: >
+      sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
+             then npm install && npm run dev -- --host --port 4202;
+             else nginx -g 'daemon off;';
+             fi"
     container_name: emergenciaschile-creador
     ports:
       - "${CREADOR_PORT:-4202}:4202"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - creador-app
     depends_on:
       - api
     restart: always
