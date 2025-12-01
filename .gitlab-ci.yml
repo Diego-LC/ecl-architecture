@@ -9,7 +9,7 @@ deploy_prod:
   variables:
     GIT_STRATEGY: fetch
   before_script:
-    - 'which ssh-agent || ( apk update && apk add --no-cache openssh-client )'
+    - "which ssh-agent || ( apk update && apk add --no-cache openssh-client )"
     - eval "$(ssh-agent -s)"
     - |
       if [ -n "$SSH_PRIVATE_KEY_B64" ]; then
@@ -75,10 +75,9 @@ deploy_prod:
     - rm -f id_ci .env.ci docker-compose.override.ci.yml
 
   environment:
-      name: production
-      url: http://$DEPLOY_SERVER
+    name: production
+    url: http://$DEPLOY_SERVER
 
   rules:
     - if: '$CI_PIPELINE_SOURCE == "trigger" && $TARGET_ENV == "production"'
     - if: '$CI_COMMIT_BRANCH == "main"'
-

@@ -69,14 +69,30 @@ services:
     build:
       context: ../ecl-app-admin/ecl-app-admin-ui
       dockerfile: Dockerfile
+      target: ${APP_MODE:-production-stage}
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
-        VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/}
+        VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/admin/}
+        VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+        VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
+    environment:
+      APP_MODE: ${APP_MODE:-production-stage}
+      VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+      VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+      VITE_BASE_PATH: ${ADMIN_VITE_BASE_PATH:-/}
+    command: >
+      sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
+             then npm install && npm run dev -- --host --port 4200;
+             else nginx -g 'daemon off;';
+             fi"
     container_name: emergenciaschile-admin
     ports:
       - "${ADMIN_PORT:-4200}:4200"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - admin
     depends_on:
       - api
     restart: always
@@ -95,14 +111,30 @@ services:
     build:
       context: ../ecl-app-voluntario/ecl-app-voluntario-ui
       dockerfile: Dockerfile
+      target: ${APP_MODE:-production-stage}
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${VOLUNTARIO_VITE_BASE_PATH:-/}
+        VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+        VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
+    environment:
+      APP_MODE: ${APP_MODE:-production-stage}
+      VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+      VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+      VITE_BASE_PATH: ${VOLUNTARIO_VITE_BASE_PATH:-/}
+    command: >
+      sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
+             then npm install && npm run dev -- --host --port 4201;
+             else nginx -g 'daemon off;';
+             fi"
     container_name: emergenciaschile-voluntario
     ports:
       - "${VOLUNTARIO_PORT:-4201}:4201"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - voluntario-app
     depends_on:
       - api
     restart: always
@@ -112,14 +144,30 @@ services:
     build:
       context: ../ecl-app-creador/ecl-app-creador-ui
       dockerfile: Dockerfile
+      target: ${APP_MODE:-production-stage}
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
         VITE_BASE_PATH: ${CREADOR_VITE_BASE_PATH:-/creador/}
+        VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+        VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
+    environment:
+      APP_MODE: ${APP_MODE:-production-stage}
+      VITE_LOG_LEVEL: ${VITE_LOG_LEVEL:-info}
+      VITE_LOG_REDACT_SENSITIVE: ${VITE_LOG_REDACT_SENSITIVE:-true}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+      VITE_BASE_PATH: ${CREADOR_VITE_BASE_PATH:-/creador/}
+    command: >
+      sh -c "if [ \"$APP_MODE\" = \"build-stage\" ];
+             then npm install && npm run dev -- --host --port 4202;
+             else nginx -g 'daemon off;';
+             fi"
     container_name: emergenciaschile-creador
     ports:
       - "${CREADOR_PORT:-4202}:4202"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - creador-app
     depends_on:
       - api
     restart: always
@@ -148,9 +196,83 @@ services:
       - emergenciaschile-network
     restart: always
 
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: emergenciaschile-prometheus
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      - emergenciaschile-network
+    restart: always
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: emergenciaschile-grafana
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - grafana_data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_LOG_LEVEL=${GRAFANA_LOG_LEVEL:-warn}
+      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s/grafana/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+    ports:
+      - "${GRAFANA_PORT:-34006}:3000"
+    networks:
+      - emergenciaschile-network
+    depends_on:
+      - prometheus
+      - loki
+    restart: always
+
+  # Loki
+  loki:
+    image: grafana/loki:2.9.2
+    container_name: emergenciaschile-loki
+    volumes:
+      - ./monitoring/loki/loki-config.yaml:/etc/loki/loki-config.yaml
+      - loki_data:/loki
+    command: -config.file=/etc/loki/loki-config.yaml
+    ports:
+      - "${LOKI_PORT:-3100}:3100"
+    networks:
+      - emergenciaschile-network
+    restart: always
+
+  # Alloy (Collector)
+  alloy:
+    image: grafana/alloy:latest
+    container_name: emergenciaschile-alloy
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    ports:
+      - "${ALLOY_PORT:-12345}:12345"
+    networks:
+      - emergenciaschile-network
+    depends_on:
+      - loki
+      - prometheus
+    restart: always
+
 networks:
   emergenciaschile-network:
     driver: bridge
 
 volumes:
   mongodb_data:
+  prometheus_data:
+  grafana_data:
+  loki_data:
