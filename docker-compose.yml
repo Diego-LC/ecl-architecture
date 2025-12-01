@@ -148,9 +148,83 @@ services:
       - emergenciaschile-network
     restart: always
 
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: emergenciaschile-prometheus
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      - emergenciaschile-network
+    restart: always
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: emergenciaschile-grafana
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - grafana_data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_LOG_LEVEL=${GRAFANA_LOG_LEVEL:-warn}
+      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s/grafana/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+    ports:
+      - "${GRAFANA_PORT:-34006}:3000"
+    networks:
+      - emergenciaschile-network
+    depends_on:
+      - prometheus
+      - loki
+    restart: always
+
+  # Loki
+  loki:
+    image: grafana/loki:2.9.2
+    container_name: emergenciaschile-loki
+    volumes:
+      - ./monitoring/loki/loki-config.yaml:/etc/loki/loki-config.yaml
+      - loki_data:/loki
+    command: -config.file=/etc/loki/loki-config.yaml
+    ports:
+      - "${LOKI_PORT:-3100}:3100"
+    networks:
+      - emergenciaschile-network
+    restart: always
+
+  # Alloy (Collector)
+  alloy:
+    image: grafana/alloy:latest
+    container_name: emergenciaschile-alloy
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    ports:
+      - "${ALLOY_PORT:-12345}:12345"
+    networks:
+      - emergenciaschile-network
+    depends_on:
+      - loki
+      - prometheus
+    restart: always
+
 networks:
   emergenciaschile-network:
     driver: bridge
 
 volumes:
   mongodb_data:
+  prometheus_data:
+  grafana_data:
+  loki_data:
