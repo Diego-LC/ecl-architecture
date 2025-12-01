@@ -225,12 +225,15 @@ services:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
       - GF_LOG_LEVEL=${GRAFANA_LOG_LEVEL:-warn}
-      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s/grafana/
+      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s/grafana
       - GF_SERVER_SERVE_FROM_SUB_PATH=true
     ports:
       - "${GRAFANA_PORT:-34006}:3000"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - grafana
+      
     depends_on:
       - prometheus
       - loki
@@ -247,7 +250,9 @@ services:
     ports:
       - "${LOKI_PORT:-3100}:3100"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - loki
     restart: always
 
   # Alloy (Collector)
@@ -261,7 +266,9 @@ services:
     ports:
       - "${ALLOY_PORT:-12345}:12345"
     networks:
-      - emergenciaschile-network
+      emergenciaschile-network:
+        aliases:
+          - alloy
     depends_on:
       - loki
       - prometheus
