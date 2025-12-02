@@ -382,7 +382,7 @@
         {
           "direction": "backward",
           "editorMode": "code",
-          "expr": "{container=\"emergenciaschile-api\"} |~ \"ERROR|WARN\" != \"/uploads/null\"",
+          "expr": "{container=\"emergenciaschile-api\"}",
           "queryType": "range",
           "refId": "A",
           "datasource": {
